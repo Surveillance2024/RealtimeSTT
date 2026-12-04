@@ -130,9 +130,16 @@ def queue_recorded_audio(
         force_lowercase_start=None,
         tail_audio=None,
         live_text="",
+        recording_start=None,
+        recording_stop=None,
 ):
     """
     Queues a completed recording for final transcription.
+
+    recording_start / recording_stop are the wall-clock times (time.time()) of this
+    recording. They travel with the audio so the transcription result can report the
+    times of the recording it actually transcribed, even if later recordings have
+    already finished and queued.
     """
     if not frames:
         return
@@ -150,6 +157,8 @@ def queue_recorded_audio(
         "live_text": live_text or "",
         "backdate_stop_seconds": backdate_stop_seconds,
         "backdate_resume_seconds": backdate_resume_seconds,
+        "recording_start": recording_start,
+        "recording_stop": recording_stop,
         "force_lowercase_start": (
             getattr(recorder, "_force_current_recording_lowercase_start", False)
             if force_lowercase_start is None

@@ -1319,6 +1319,8 @@ def run_realtime_worker(recorder):
                         queue_recorded_audio(
                             self,
                             left_frames,
+                            recording_start=getattr(self, "recording_start_time", None),
+                            recording_stop=time.time(),
                             force_lowercase_start=getattr(
                                 self,
                                 "_force_current_recording_lowercase_start",
