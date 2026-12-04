@@ -71,8 +71,9 @@ def result(recorder, word_timestamps=None):
     recorder.was_interrupted.clear()
     recorder.wait_audio()
 
-    recording_start = recorder.last_recording_start_time
-    recording_stop = recorder.last_recording_stop_time
+    # Times of the recording picked up by wait_audio(), carried with its queue entry.
+    recording_start = getattr(recorder, "_current_recording_start", None)
+    recording_stop = getattr(recorder, "_current_recording_stop", None)
 
     if recorder.is_shut_down or recorder.interrupt_stop_event.is_set():
         if recorder.interrupt_stop_event.is_set():

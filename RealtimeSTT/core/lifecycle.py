@@ -148,6 +148,7 @@ def stop_recording(
         recorder.is_recording = False
     recorder.backdate_stop_seconds = backdate_stop_seconds
     recorder.backdate_resume_seconds = backdate_resume_seconds
+    recorder.recording_stop_time = time.time()
     queue_recorded_audio(
         recorder,
         stopped_frames,
@@ -155,10 +156,11 @@ def stop_recording(
         backdate_resume_seconds,
         tail_audio=(stopped_tail_audio if stopped_tail_audio.size else None),
         live_text=stopped_live_text,
+        recording_start=recorder.recording_start_time,
+        recording_stop=recorder.recording_stop_time,
     )
     recorder._pending_vad_live_text = None
     clear_pcm16_tail(recorder)
-    recorder.recording_stop_time = time.time()
     realtime_text_stabilizer = getattr(
         recorder,
         "realtime_text_stabilizer",
@@ -244,6 +246,8 @@ def wait_for_recorded_audio(recorder):
             recorder._current_transcription_tail_audio = copy.deepcopy(
                 queued_recording.get("tail_audio")
             )
+            recorder._current_recording_start = queued_recording.get("recording_start")
+            recorder._current_recording_stop = queued_recording.get("recording_stop")
             if recorder.is_recording:
                 recorder.stop_recording_event.clear()
         else:
