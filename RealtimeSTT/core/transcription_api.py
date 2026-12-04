@@ -7,6 +7,8 @@ import copy
 import logging
 import threading
 import time
+from dataclasses import dataclass, field
+from typing import Any, Optional
 
 from .state import set_recorder_state
 from .text_formatting import preprocess_output
@@ -42,6 +44,49 @@ def text(recorder, on_transcription_finished=None, word_timestamps=None):
                         args=(recorder.transcribe(word_timestamps),)).start()
     else:
         return recorder.transcribe(word_timestamps)
+
+
+@dataclass
+class RecognitionResult:
+    """Final transcription of one recording, with the recording's wall-clock span.
+
+    recording_start / recording_stop use time.time(), the same clock as the rest of the
+    pipeline. words are relative to the start of the transcribed audio.
+    """
+    text: str
+    recording_start: Optional[float]
+    recording_stop: Optional[float]
+    words: list[dict[str, Any]] = field(default_factory=list)
+
+
+def result(recorder, word_timestamps=None):
+    """
+    Like text(), but returns a RecognitionResult with the recording's start and stop times.
+
+    The start/stop times are read right after the recording finishes, before
+    transcription, so they belong to the audio that is transcribed here.
+    Returns None if interrupted or shut down.
+    """
+    recorder.interrupt_stop_event.clear()
+    recorder.was_interrupted.clear()
+    recorder.wait_audio()
+
+    recording_start = recorder.last_recording_start_time
+    recording_stop = recorder.last_recording_stop_time
+
+    if recorder.is_shut_down or recorder.interrupt_stop_event.is_set():
+        if recorder.interrupt_stop_event.is_set():
+            recorder.was_interrupted.set()
+        return None
+
+    text_value = recorder.transcribe(word_timestamps)
+    metadata = (recorder.last_transcription_metadata or {}) if text_value else {}
+    return RecognitionResult(
+        text=text_value or "",
+        recording_start=recording_start,
+        recording_stop=recording_stop,
+        words=metadata.get("words", []),
+    )
 
 
 def transcribe(recorder, word_timestamps=None):

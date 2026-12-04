@@ -40,6 +40,7 @@ from .core.shutdown import shutdown_recorder
 from .core.text_formatting import format_number
 from .core.transcription_api import (
     perform_final_transcription as perform_final_transcription_api,
+    result as recognize_result,
     text as transcribe_text,
     transcribe as transcribe_recorded_audio,
 )
@@ -804,6 +805,16 @@ class AudioToTextRecorder:
         return wait_for_recorded_audio(self)
 
     # Public transcription API.
+
+    def result(self, word_timestamps=None):
+        """
+        Waits for the next recording and returns a RecognitionResult.
+
+        The result has the transcribed text, the recording's start and stop times
+        (time.time()), and word timings relative to the audio start (if requested).
+        Returns None if interrupted or shut down.
+        """
+        return recognize_result(self, word_timestamps)
 
     def text(self,
              on_transcription_finished=None,
